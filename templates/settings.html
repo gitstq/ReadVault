@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - {{ site_title or 'ReadVault' }}{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom:24px;">Settings</h2>
+
+<!-- General Settings -->
+<div class="settings-section">
+    <h2>General</h2>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Site Title</div>
+            <div class="settings-description">The name displayed in the header and page titles</div>
+        </div>
+        <input type="text" id="setting-site-title" class="form-input" style="width:200px;"
+               value="{{ settings.site_title }}">
+    </div>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Items Per Page</div>
+            <div class="settings-description">Number of bookmarks shown per page</div>
+        </div>
+        <select id="setting-items-per-page" class="form-select" style="width:120px;">
+            <option value="10" {% if settings.items_per_page == '10' %}selected{% endif %}>10</option>
+            <option value="25" {% if settings.items_per_page == '25' %}selected{% endif %}>25</option>
+            <option value="50" {% if settings.items_per_page == '50' %}selected{% endif %}>50</option>
+            <option value="100" {% if settings.items_per_page == '100' %}selected{% endif %}>100</option>
+        </select>
+    </div>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Auto-Archive (days)</div>
+            <div class="settings-description">Automatically archive bookmarks after N days (0 = disabled)</div>
+        </div>
+        <input type="number" id="setting-auto-archive" class="form-input" style="width:120px;"
+               value="{{ settings.auto_archive_days }}" min="0">
+    </div>
+</div>
+
+<!-- Appearance -->
+<div class="settings-section">
+    <h2>Appearance</h2>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Theme</div>
+            <div class="settings-description">Choose between light and dark mode</div>
+        </div>
+        <div class="flex gap-1">
+            <button class="btn btn-sm {% if settings.theme == 'light' %}btn-primary{% else %}btn-secondary{% endif %}"
+                    onclick="setTheme('light')">
+                &#9788; Light
+            </button>
+            <button class="btn btn-sm {% if settings.theme == 'dark' %}btn-primary{% else %}btn-secondary{% endif %}"
+                    onclick="setTheme('dark')">
+                &#9790; Dark
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Data Management -->
+<div class="settings-section">
+    <h2>Data</h2>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Export Bookmarks</div>
+            <div class="settings-description">Download all your bookmarks as JSON or HTML</div>
+        </div>
+        <div class="flex gap-1">
+            <a href="{{ url_for('api.api_export', format='json') }}" class="btn btn-secondary btn-sm">JSON</a>
+            <a href="{{ url_for('api.api_export', format='html') }}" class="btn btn-secondary btn-sm">HTML</a>
+        </div>
+    </div>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">RSS Feed</div>
+            <div class="settings-description">Subscribe to your latest bookmarks</div>
+        </div>
+        <a href="{{ url_for('views.rss') }}" class="btn btn-secondary btn-sm" target="_blank">Open RSS</a>
+    </div>
+</div>
+
+<!-- Integration -->
+<div class="settings-section">
+    <h2>Integration</h2>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">API Endpoint</div>
+            <div class="settings-description">RESTful API for third-party integration</div>
+        </div>
+        <code class="text-sm" style="background:var(--bg-code);padding:4px 8px;border-radius:4px;">
+            {{ request.url_root }}api/
+        </code>
+    </div>
+
+    <div class="settings-row">
+        <div>
+            <div class="settings-label">Browser Extension</div>
+            <div class="settings-description">Install the extension for one-click saving</div>
+        </div>
+        <a href="{{ url_for('static', filename='extensions/manifest.json') }}" class="btn btn-secondary btn-sm" target="_blank">
+            View Manifest
+        </a>
+    </div>
+</div>
+
+<!-- Save Button -->
+<div style="margin-top:24px;padding-top:24px;border-top:1px solid var(--border-primary);">
+    <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+</div>
+
+<script>
+function setTheme(theme) {
+    ReadVault.toggleTheme();
+    setTimeout(() => location.reload(), 300);
+}
+
+async function saveSettings() {
+    try {
+        await ReadVault.api('/settings', {
+            method: 'PUT',
+            body: {
+                site_title: document.getElementById('setting-site-title').value,
+                items_per_page: document.getElementById('setting-items-per-page').value,
+                auto_archive_days: document.getElementById('setting-auto-archive').value,
+            }
+        });
+        ReadVault.showToast('Settings saved', 'success');
+        setTimeout(() => location.reload(), 500);
+    } catch (e) {}
+}
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Highlights - {{ site_title or 'ReadVault' }}{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom:24px;">All Highlights</h2>
+
+{% if highlights %}
+<p class="text-sm text-muted mb-2">{{ highlights|length }} highlights across your bookmarks</p>
+
+{% for item in highlights %}
+<div class="highlight-card" style="border-left-color:{{ item.highlight.color }};">
+    <div class="highlight-text" style="background:{{ item.highlight.color }}22;">
+        {{ item.highlight.text }}
+    </div>
+    {% if item.highlight.note %}
+    <div class="highlight-note">{{ item.highlight.note }}</div>
+    {% endif %}
+    <div class="highlight-source">
+        From: <a href="{{ url_for('views.read', bookmark_id=item.bookmark.id) }}">
+            {{ item.bookmark.title }}
+        </a>
+        <span style="margin-left:12px;">{{ item.highlight.created_at[:10] }}</span>
+        <button class="btn-icon btn-sm" onclick="ReadVault.api('/highlights/{{ item.highlight.id }}', {method:'DELETE'}).then(() => location.reload())"
+                style="color:var(--danger);font-size:12px;margin-left:8px;" title="Delete">
+            &times;
+        </button>
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">&#128915;</div>
+    <h3>No highlights yet</h3>
+    <p>Select text in any saved article to create highlights.</p>
+    <a href="{{ url_for('views.index') }}" class="btn btn-primary">Browse Bookmarks</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Add Bookmark - {{ site_title or 'ReadVault' }}{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;">
+    <h2 style="margin-bottom:24px;">Add Bookmark</h2>
+
+    {% if error %}
+    <div class="card" style="border-left:4px solid var(--danger);margin-bottom:16px;">
+        <p style="color:var(--danger);font-size:14px;">{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('views.add') }}">
+        <div class="form-group">
+            <label class="form-label" for="url">URL *</label>
+            <input type="url" id="url" name="url" class="form-input"
+                   placeholder="https://example.com/article"
+                   value="{{ request.args.get('url', '') }}"
+                   required autofocus>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="title">Title (optional)</label>
+            <input type="text" id="title" name="title" class="form-input"
+                   placeholder="Leave empty to auto-extract"
+                   value="{{ request.args.get('title', '') }}">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="tags">Tags</label>
+            <div id="tag-input-wrapper" class="tag-input-wrapper">
+                <input type="text" placeholder="Type and press Enter to add tags">
+            </div>
+            <input type="hidden" id="tags-hidden" name="tags" value="">
+            <p class="form-hint">Press Enter or comma to add a tag</p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="folder">Folder (optional)</label>
+            <input type="text" id="folder" name="folder" class="form-input"
+                   placeholder="e.g., Tech, Reading List"
+                   list="folder-list">
+            <datalist id="folder-list">
+                {% for f in folders %}
+                <option value="{{ f.folder }}">
+                {% endfor %}
+            </datalist>
+        </div>
+
+        <div class="flex gap-1" style="margin-top:24px;">
+            <button type="submit" class="btn btn-primary">Save Bookmark</button>
+            <a href="{{ url_for('views.index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    {% if bookmarklet_code %}
+    <div class="card mt-3">
+        <h3 style="margin-bottom:12px;">Bookmarklet</h3>
+        <p class="text-sm text-muted mb-1">
+            Drag this link to your bookmarks bar to quickly save pages:
+        </p>
+        <a href="{{ bookmarklet_code }}" class="btn btn-secondary"
+           style="font-family:monospace;">
+            Save to ReadVault
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- API Info -->
+    <div class="card mt-3">
+        <h3 style="margin-bottom:12px;">Quick Add via API</h3>
+        <p class="text-sm text-muted mb-1">
+            You can also add bookmarks programmatically:
+        </p>
+        <pre class="form-textarea" style="font-size:12px;min-height:80px;background:var(--bg-code);">curl -X POST {{ request.url_root }}api/quick-add \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com", "title": "Example"}'</pre>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme or 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ReadVault - Your personal read-it-later library">
+    <meta name="theme-color" content="#6366f1">
+    <title>{% block title %}{{ site_title or 'ReadVault' }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    <link rel="alternate" type="application/rss+xml" title="{{ site_title or 'ReadVault' }} RSS Feed" href="{{ url_for('views.rss') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Overlay (mobile) -->
+        <div id="sidebar-overlay" class="hidden" style="position:fixed;inset:0;background:var(--bg-overlay);z-index:99;"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">R</div>
+                <span class="sidebar-title">{{ site_title or 'ReadVault' }}</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Library</div>
+                    <a href="{{ url_for('views.index') }}" class="nav-item {% if request.endpoint == 'views.index' and not favorite and not archived %}active{% endif %}">
+                        <span class="icon">&#128218;</span>
+                        <span>All Bookmarks</span>
+                        {% if stats %}<span class="badge">{{ stats.total }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('views.index', favorite='true') }}" class="nav-item {% if favorite %}active{% endif %}">
+                        <span class="icon">&#11088;</span>
+                        <span>Favorites</span>
+                        {% if stats %}<span class="badge">{{ stats.favorites }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('views.index', archived='true') }}" class="nav-item {% if archived %}active{% endif %}">
+                        <span class="icon">&#128230;</span>
+                        <span>Archive</span>
+                        {% if stats %}<span class="badge">{{ stats.archived }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('views.highlights') }}" class="nav-item {% if request.endpoint == 'views.highlights' %}active{% endif %}">
+                        <span class="icon">&#128915;</span>
+                        <span>Highlights</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Organize</div>
+                    <a href="{{ url_for('views.tags') }}" class="nav-item {% if request.endpoint == 'views.tags' %}active{% endif %}">
+                        <span class="icon">&#127991;</span>
+                        <span>Tags</span>
+                        {% if stats %}<span class="badge">{{ stats.tags }}</span>{% endif %}
+                    </a>
+                    {% if folders %}
+                    <div class="nav-section-title" style="margin-top:8px;">Folders</div>
+                    {% for folder in folders %}
+                    <a href="{{ url_for('views.index', folder=folder.folder) }}" class="nav-item {% if current_folder == folder.folder %}active{% endif %}">
+                        <span class="icon">&#128193;</span>
+                        <span>{{ folder.folder }}</span>
+                        <span class="badge">{{ folder.bookmark_count }}</span>
+                    </a>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Tools</div>
+                    <a href="{{ url_for('views.search') }}" class="nav-item {% if request.endpoint == 'views.search' %}active{% endif %}">
+                        <span class="icon">&#128269;</span>
+                        <span>Search</span>
+                    </a>
+                    <a href="{{ url_for('views.rss') }}" class="nav-item" target="_blank">
+                        <span class="icon">&#128251;</span>
+                        <span>RSS Feed</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('views.settings') }}" class="nav-item {% if request.endpoint == 'views.settings' %}active{% endif %}">
+                    <span class="icon">&#9881;</span>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% block header %}
+            <header class="page-header">
+                <div class="flex items-center gap-1">
+                    <button id="menu-toggle" class="menu-toggle">&#9776;</button>
+                    <div class="search-box">
+                        <span class="search-icon">&#128269;</span>
+                        <form id="search-form" action="{{ url_for('views.search') }}" method="get" style="display:flex;">
+                            <input type="text" id="search-input" name="q" class="form-input"
+                                   placeholder="Search bookmarks... (Ctrl+K)"
+                                   value="{{ request.args.get('q', '') }}">
+                        </form>
+                        <button id="search-clear" class="search-clear">&times;</button>
+                    </div>
+                </div>
+                <div class="page-header-actions">
+                    <a href="{{ url_for('views.add') }}" class="btn btn-primary">
+                        <span>+</span>
+                        <span class="btn-text">Add Bookmark</span>
+                    </a>
+                    <button id="theme-toggle" class="btn-icon" title="Toggle theme">&#9790;</button>
+                </div>
+            </header>
+            {% endblock %}
+
+            <div class="page-body">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

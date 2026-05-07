@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bookmark.title }} - {{ site_title or 'ReadVault' }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Override sidebar on read view for wider content */
+    @media (min-width: 769px) {
+        .main-content { margin-left: 0; }
+        .sidebar { display: none; }
+        .menu-toggle { display: none; }
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+<header class="page-header">
+    <div class="flex items-center gap-1">
+        <a href="{{ url_for('views.index') }}" class="btn btn-ghost btn-sm">&larr; Back</a>
+        <span class="text-sm text-muted truncate" style="max-width:400px;">
+            {{ bookmark.url }}
+        </span>
+    </div>
+    <div class="page-header-actions">
+        <a href="{{ bookmark.url }}" target="_blank" class="btn btn-secondary btn-sm" rel="noopener">
+            Open Original
+        </a>
+        <button class="btn-icon" data-action="favorite" data-id="{{ bookmark.id }}"
+                title="Toggle favorite"
+                style="color:{% if bookmark.is_favorite %}#f59e0b{% endif %}">
+            {% if bookmark.is_favorite %}&#9733;{% else %}&#9734;{% endif %}
+        </button>
+        <button class="btn-icon" data-action="archive" data-id="{{ bookmark.id }}" title="Archive">
+            &#128230;
+        </button>
+        <button class="btn-icon" data-action="refresh" data-id="{{ bookmark.id }}" title="Refresh content">
+            &#128260;
+        </button>
+        <button class="btn-icon" data-action="delete" data-id="{{ bookmark.id }}"
+                title="Delete" style="color:var(--danger);">
+            &#128465;
+        </button>
+        <button id="theme-toggle" class="btn-icon" title="Toggle theme">&#9790;</button>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="read-view" data-bookmark-id="{{ bookmark.id }}">
+    <article>
+        <header class="read-header">
+            <h1 class="read-title">{{ bookmark.title }}</h1>
+
+            <div class="read-meta">
+                {% if bookmark.author %}
+                <span class="read-meta-item">&#9998; {{ bookmark.author }}</span>
+                {% endif %}
+                {% if bookmark.published_date %}
+                <span class="read-meta-item">&#128197; {{ bookmark.published_date[:10] }}</span>
+                {% endif %}
+                {% if bookmark.reading_time %}
+                <span class="read-meta-item">&#128214; {{ bookmark.reading_time }} min read</span>
+                {% endif %}
+                <span class="read-meta-item">&#128337; Saved {{ bookmark.created_at[:10] }}</span>
+            </div>
+
+            {% if bookmark.tags %}
+            <div class="flex flex-wrap gap-1 mt-2">
+                {% for tag in bookmark.tags %}
+                <span class="tag">{{ tag.name }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </header>
+
+        {% if bookmark.content %}
+        <div id="read-content" class="read-content">
+            {{ bookmark.content | replace('\n\n', '</p><p>') | replace('\n', '<br>') | safe }}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128196;</div>
+            <h3>No content extracted</h3>
+            <p>Click the refresh button to try extracting content again.</p>
+            <button class="btn btn-primary" onclick="ReadVault.api('/bookmarks/{{ bookmark.id }}/refresh', {method:'POST'}).then(() => location.reload())">
+                Refresh Content
+            </button>
+        </div>
+        {% endif %}
+    </article>
+
+    <!-- Highlights Section -->
+    {% if highlights %}
+    <section style="margin-top:48px;padding-top:24px;border-top:1px solid var(--border-primary);">
+        <h2 style="margin-bottom:16px;">Highlights ({{ highlights|length }})</h2>
+        <p class="text-sm text-muted mb-2">Select text above to create new highlights</p>
+        {% for h in highlights %}
+        <div class="highlight-card" style="border-left-color:{{ h.color }};">
+            <div class="highlight-text" style="background:{{ h.color }}22;">{{ h.text }}</div>
+            {% if h.note %}
+            <div class="highlight-note">{{ h.note }}</div>
+            {% endif %}
+            <div class="highlight-source">
+                {{ h.created_at[:10] }}
+                <button class="btn-icon btn-sm" onclick="ReadVault.api('/highlights/{{ h.id }}', {method:'DELETE'}).then(() => location.reload())"
+                        style="color:var(--danger);font-size:12px;" title="Delete highlight">
+                    &times;
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

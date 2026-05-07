@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_title or 'ReadVault' }}{% endblock %}
+
+{% block content %}
+<!-- Stats Bar -->
+{% if stats %}
+<div class="stats-bar">
+    <div class="stat-item">
+        <span class="stat-value">{{ stats.total }}</span>
+        <span>bookmarks</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-value">{{ stats.favorites }}</span>
+        <span>favorites</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-value">{{ stats.tags }}</span>
+        <span>tags</span>
+    </div>
+</div>
+{% endif %}
+
+<!-- Filter Tags -->
+{% if tags and not current_tag %}
+<div class="flex flex-wrap gap-1 mb-2">
+    {% for tag in tags %}
+    <a href="{{ url_for('views.index', tag=tag.name) }}" class="tag" title="{{ tag.bookmark_count }} bookmarks">
+        {{ tag.name }}
+    </a>
+    {% endfor %}
+</div>
+{% elif current_tag %}
+<div class="mb-2">
+    <span class="text-sm text-muted">Filtering by tag: </span>
+    <a href="{{ url_for('views.index') }}" class="tag">{{ current_tag }} &times;</a>
+</div>
+{% endif %}
+
+{% if current_folder %}
+<div class="mb-2">
+    <span class="text-sm text-muted">Folder: </span>
+    <a href="{{ url_for('views.index') }}" class="tag">{{ current_folder }} &times;</a>
+</div>
+{% endif %}
+
+<!-- Bookmark List -->
+{% if bookmarks %}
+<div class="bookmark-list">
+    {% for bookmark in bookmarks %}
+    <div class="bookmark-item" onclick="window.location='{{ url_for('views.read', bookmark_id=bookmark.id) }}'">
+        {% if bookmark.thumbnail_url %}
+        <img class="bookmark-thumb" src="{{ bookmark.thumbnail_url }}" alt="" loading="lazy"
+             onerror="this.style.display='none'">
+        {% endif %}
+
+        <div class="bookmark-content">
+            <div class="bookmark-url truncate">{{ bookmark.url }}</div>
+            <div class="bookmark-title">
+                {% if bookmark.is_favorite %}<span style="color:#f59e0b;">&#9733;</span> {% endif %}
+                {{ bookmark.title or 'Untitled' }}
+            </div>
+            {% if bookmark.excerpt %}
+            <div class="bookmark-excerpt">{{ bookmark.excerpt }}</div>
+            {% endif %}
+
+            <div class="bookmark-info">
+                {% if bookmark.reading_time %}
+                <span>&#128214; {{ bookmark.reading_time }} min</span>
+                {% endif %}
+                {% if bookmark.author %}
+                <span>&#9998; {{ bookmark.author }}</span>
+                {% endif %}
+                <span>&#128197; {{ bookmark.created_at[:10] }}</span>
+
+                {% if bookmark.tags %}
+                <div class="card-tags" style="margin-left:auto;">
+                    {% for tag in bookmark.tags %}
+                    <span class="tag" style="font-size:11px;padding:1px 8px;">{{ tag.name }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-actions" onclick="event.stopPropagation();">
+            <button class="btn-icon" data-action="favorite" data-id="{{ bookmark.id }}"
+                    title="Toggle favorite"
+                    style="color:{% if bookmark.is_favorite %}#f59e0b{% endif %}">
+                {% if bookmark.is_favorite %}&#9733;{% else %}&#9734;{% endif %}
+            </button>
+            <button class="btn-icon" data-action="archive" data-id="{{ bookmark.id }}"
+                    title="Toggle archive">
+                &#128230;
+            </button>
+            <button class="btn-icon" data-action="delete" data-id="{{ bookmark.id }}"
+                    title="Delete" style="color:var(--danger);">
+                &#128465;
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="{{ url_for('views.index', page=page-1, sort=sort, order=order, tag=current_tag, folder=current_folder, favorite='true' if favorite else None, archived='true' if archived else None) }}"
+       class="pagination-btn">&laquo; Previous</a>
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+        {% if p == page %}
+        <span class="pagination-btn active">{{ p }}</span>
+        {% elif p <= 3 or p >= total_pages - 2 or (p >= page - 2 and p <= page + 2) %}
+        <a href="{{ url_for('views.index', page=p, sort=sort, order=order, tag=current_tag, folder=current_folder, favorite='true' if favorite else None, archived='true' if archived else None) }}"
+           class="pagination-btn">{{ p }}</a>
+        {% elif p == 4 or p == total_pages - 3 %}
+        <span class="pagination-btn" disabled>...</span>
+        {% endif %}
+    {% endfor %}
+
+    {% if page < total_pages %}
+    <a href="{{ url_for('views.index', page=page+1, sort=sort, order=order, tag=current_tag, folder=current_folder, favorite='true' if favorite else None, archived='true' if archived else None) }}"
+       class="pagination-btn">Next &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">&#128218;</div>
+    <h3>{% if archived %}No archived bookmarks{% elif favorite %}No favorites yet{% else %}Your library is empty{% endif %}</h3>
+    <p>{% if archived %}Archived bookmarks will appear here.{% elif favorite %}Click the star icon to add favorites.{% else %}Start saving articles to read later.{% endif %}</p>
+    <a href="{{ url_for('views.add') }}" class="btn btn-primary">+ Add Bookmark</a>
+</div>
+{% endif %}
+{% endblock %}
